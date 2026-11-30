@@ -59,7 +59,12 @@ def load_task_shots(task_dir: Path, shots: list[int] | None = None) -> list[dict
             if frame is None:
                 raise ValueError(f"Shot {number}: missing {suffix} frame")
             frames.append(str(frame))
-        result.append({"shot": number, "start_frame": frames[0], "end_frame": frames[1],
+        duration = re.search(r"(?:建议时长|成片取|建议生成)\s*([0-9]+(?:\.[0-9]+)?)\s*s", header[0], re.I)
+        if not duration or not 0 < float(duration[1]) < math.inf:
+            raise ValueError(f"Shot {number}: missing or invalid workbench duration")
+        # Match the workbench card: round up the edit duration, with a 3s floor.
+        seconds = max(3, math.ceil(float(duration[1]) - 1e-6))
+        result.append({"shot": number, "duration_seconds": seconds, "start_frame": frames[0], "end_frame": frames[1],
                        "prompt": prompts[0].strip()})
     if requested is not None and requested - seen:
         raise ValueError(f"Unknown shots: {sorted(requested - seen)}")
@@ -190,72 +195,253 @@ def render_ego_generate_mjs(shot: dict, space_name: str, out_json: Path,
 try {
   await start();
   // 1. Enter a fresh project if the landing page exposes its unique control.
-  await clickNamed(/^(?:\+\s*)?(?:New project|Create project|新建项目|创建项目)$/i, 'new project', true);
-  // 2. Select Frames to Video. Never guess coordinates or ambiguous controls.
+  const enteredNew = await clickNamed(/^(?:(?:\+|add)\s*)?(?:New project|Create project|新建项目|创建项目)$/i, 'new project', true);
+  if (enteredNew) await new Promise(resolve => setTimeout(resolve, 3500));
+  try {
+    await page.waitForSelector('button[aria-label="设置触发器"],button[aria-label="Settings"]',
+      {state: 'visible', timeout: 12000});
+  } catch (_) {
+    await observe();
+    throw new Stop('UI_UNSUPPORTED', 'Flow settings trigger did not appear');
+  }
+  // 1b. Modern 2026 Google Flow Studio UI (flow.google.com/project/* with settings trigger)
   let state = await observe();
-  if (!state.inputs.length) {
-    await clickNamed(/^(?:Text to Video|文生视频)$/i, 'mode menu', true);
-  }
-  await clickNamed(/^(?:Frames to Video|帧转视频|帧生成视频)$/i, 'frames mode');
-  // 3. Attach start/end files. Explicitly named slots or exactly two inputs.
-  state = await observe();
-  if (state.inputs.length === 2) {
-    const start = state.inputs.find(e => /start|first|首帧/i.test(e.text)) || state.inputs[0];
-    const end = state.inputs.find(e => /end|last|尾帧/i.test(e.text)) || state.inputs[1];
-    if (start.selector === end.selector) throw new Stop('UI_UNSUPPORTED', 'Ambiguous frame slots');
-    await action(() => page.setInputFiles(start.selector, [cfg.shot.start_frame]));
-    state = await observe();
-    // Re-discover after upload to avoid stale selectors.
-    const nextEnd = state.inputs.find(e => /end|last|尾帧/i.test(e.text)) || (state.inputs.length === 2 ? state.inputs[1] : null);
-    if (!nextEnd) throw new Stop('UI_UNSUPPORTED', 'End frame input missing');
-    await action(() => page.setInputFiles(nextEnd.selector, [cfg.shot.end_frame]));
-  } else {
-    for (const [pattern, file] of [[/^(?:Start frame|First frame|首帧)$/i, cfg.shot.start_frame], [/^(?:End frame|Last frame|尾帧)$/i, cfg.shot.end_frame]]) {
-      const current = await observe();
-      const slot = unique(current.buttons, pattern, 'frame upload slot');
-      await observe();
-      const chooserPromise = page.waitForFileChooser({timeout: 10000});
-      // Attach a handler immediately, even if the triggering click fails.
-      chooserPromise.catch(() => {});
-      await page.click(slot, {label: 'open frame upload slot'});
-      await observe();
-      const chooser = await chooserPromise;
-      await action(() => chooser.setFiles(file));
+  const isModernFlow = state.buttons.some(b => /设置触发器|视频\s*·|Nano Banana/i.test(b.text || ''));
+  if (isModernFlow) {
+    const clickTextBtn = async (spec, label, optional = false) => {
+      const pt = await page.evaluate((s) => {
+        const tRe = s.text ? new RegExp(s.text, 'i') : null;
+        const tNot = s.notText ? new RegExp(s.notText, 'i') : null;
+        const aRe = s.aria ? new RegExp(s.aria, 'i') : null;
+        const list = [...document.querySelectorAll('button, [role="radio"], [role="menuitem"], [role="option"]')].filter(el => {
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return false;
+          const t = (el.innerText || '').trim();
+          const a = el.getAttribute('aria-label') || '';
+          if (tRe && !tRe.test(t)) return false;
+          if (tNot && tNot.test(t)) return false;
+          if (aRe && !aRe.test(a)) return false;
+          return true;
+        });
+        const target = list[list.length - 1];
+        if (!target) return null;
+        const r = target.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }, spec);
+      if (!pt) {
+        if (optional) return false;
+        throw new Stop('UI_UNSUPPORTED', 'Missing modern Flow control: ' + label);
+      }
+      await page.mouse.click(pt.x, pt.y, { label });
+      await new Promise(resolve => setTimeout(resolve, 600));
+      return true;
+    };
+
+    const settings = 'button[aria-label="设置触发器"],button[aria-label="Settings"]';
+    const durationSlider = 'input[type="range"][aria-label="时长"],input[type="range"][aria-label="Duration"]';
+    const editor = '.base-prompt-box [role="textbox"][contenteditable="true"]';
+    await page.click(settings, {label: 'open Flow settings'});
+    await clickTextBtn({ text: '(?:^|\\n)(?:视频|Video)$' }, 'select video mode');
+    await clickTextBtn({ text: '(?:^|\\n)(?:帧|Frames)$' }, 'select frames mode');
+    await clickTextBtn({ text: '(?:^|\\n)9:16$' }, 'select 9:16 aspect');
+    await clickTextBtn({ text: '^720p$' }, 'select 720p resolution');
+    await clickTextBtn({ text: '^x1$' }, 'select x1 count');
+
+    const durationIn = text => [...text.matchAll(/(?:^|[^\d.])(\d+(?:\.\d+)?)\s*(?:秒|s(?:ec(?:ond)?s?)?\b)/gi)]
+      .map(match => Number(match[1]));
+    const readSettings = () => page.evaluate(selector => {
+      const triggers = [...document.querySelectorAll(selector)].filter(el => el.getClientRects().length);
+      return triggers.length === 1 ? triggers[0].innerText.trim() : '';
+    }, settings);
+    const slider = await page.evaluate(selector => {
+      const inputs = [...document.querySelectorAll(selector)].filter(el => el.getClientRects().length);
+      if (inputs.length !== 1) return null;
+      const {min, max, step} = inputs[0];
+      return {steps: (Number(max) - Number(min)) / Number(step)};
+    }, durationSlider);
+    if (!slider || !Number.isInteger(slider.steps) || slider.steps < 0 || slider.steps > 60) {
+      throw new Stop('UI_UNSUPPORTED', 'Unrecognized Flow duration slider');
     }
+    await page.press(durationSlider, 'Home');
+    let durations = durationIn(await readSettings());
+    for (let i = 0; durations.length === 1 && durations[0] < cfg.shot.duration_seconds && i < slider.steps; i++) {
+      await page.press(durationSlider, 'ArrowRight');
+      durations = durationIn(await readSettings());
+    }
+    if (durations.length !== 1 || durations[0] !== cfg.shot.duration_seconds) {
+      throw new Stop('UI_UNSUPPORTED', 'Flow cannot select requested duration: ' + cfg.shot.duration_seconds + 's');
+    }
+    await page.click(settings, {label: 'close Flow settings'});
+
+    // Attach Start & End frames via picker ("开始"/"结束" -> upload or select -> "添加到提示")
+    const attachModernFrame = async (slotRegex, filePath, slotLabel) => {
+      const baseName = filePath.split(/[\\/]/).pop();
+      await page.keyboard.press('Escape');
+      await new Promise(resolve => setTimeout(resolve, 350));
+      await clickTextBtn({ text: slotRegex }, 'open ' + slotLabel);
+      await new Promise(resolve => setTimeout(resolve, 800));
+      const alreadyListed = await page.evaluate(name =>
+        [...document.querySelectorAll('[role="listbox"] [role="option"]')].some(el =>
+          el.getClientRects().length && el.innerText.split('\n').some(line => line.trim() === name)), baseName);
+      if (!alreadyListed) {
+        const chooserPromise = page.waitForFileChooser({timeout: 15000});
+        chooserPromise.catch(() => {});
+        await clickTextBtn({text: '上传媒体|Upload media'}, 'upload ' + slotLabel);
+        const chooser = await chooserPromise;
+        await chooser.setFiles(filePath);
+      }
+      await page.waitForFunction(name => {
+        const matches = [...document.querySelectorAll('[role="listbox"] [role="option"]')]
+          .filter(el => el.getClientRects().length && el.innerText.split('\n').some(line => line.trim() === name));
+        return matches.length === 1 && !matches[0].querySelector('[role="progressbar"],mat-spinner') &&
+          !/正在上传|uploading/i.test(matches[0].innerText);
+      }, baseName, {timeout: 45000});
+      const item = await page.evaluate(name => {
+        const matches = [...document.querySelectorAll('[role="listbox"] [role="option"]')]
+          .filter(el => el.getClientRects().length && el.innerText.split('\n').some(line => line.trim() === name));
+        if (matches.length !== 1) return null;
+        const r = matches[0].getBoundingClientRect();
+        return {x: r.left + r.width / 2, y: r.top + r.height / 2};
+      }, baseName);
+      if (!item) throw new Stop('UI_UNSUPPORTED', 'Cannot identify uploaded frame: ' + baseName);
+      await page.mouse.click(item.x, item.y, {label: 'select ' + slotLabel});
+      await page.waitForFunction(() => {
+        const picker = document.querySelector('[role="listbox"]');
+        if (!picker?.getClientRects().length) return true;
+        return [...document.querySelectorAll('button')].some(el =>
+          el.getClientRects().length && !el.disabled && el.getAttribute('aria-disabled') !== 'true' &&
+          /^(?:添加到提示|Add to prompt)$/i.test(el.innerText.trim()));
+      }, undefined, {timeout: 15000});
+      await clickTextBtn({text: '^(?:添加到提示|Add to prompt)$'}, 'add ' + slotLabel + ' to prompt', true);
+      await page.waitForFunction(() => ![...document.querySelectorAll('[role="listbox"]')]
+        .some(el => el.getClientRects().length), undefined, {timeout: 15000});
+    };
+
+    await attachModernFrame('^(?:开始|Start)$', cfg.shot.start_frame, 'start frame');
+    await attachModernFrame('^(?:结束|End)$', cfg.shot.end_frame, 'end frame');
+    try {
+      await page.waitForFunction(() => {
+        const images = [...document.querySelectorAll('.base-prompt-box flow-ingredient-bar .frame-trigger button img')];
+        return images.length === 2 && images.every(img => img.complete && img.naturalWidth > 0);
+      }, undefined, {timeout: 12000});
+    } catch (_) {
+      throw new Stop('UI_UNSUPPORTED', 'Frame gate: prompt thumbnails did not finish loading');
+    }
+
+    const readComposer = () => page.evaluate(({editor, settings}) => {
+      const visible = el => {
+        const rect = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return rect.width > 0 && rect.height > 0 && style.visibility === 'visible' && style.opacity !== '0';
+      };
+      const editors = [...document.querySelectorAll(editor)].filter(visible);
+      if (editors.length !== 1) return {frames: [], settings: '', prompt: ''};
+      const input = editors[0], bounds = input.getBoundingClientRect();
+      const box = input.closest('.base-prompt-box');
+      const bars = [...box.querySelectorAll('flow-ingredient-bar .ingredient-bar-container')].filter(visible);
+      const triggers = [...box.querySelectorAll(settings)].filter(visible);
+      const slots = bars.length === 1 ? [...bars[0].children] : [];
+      const swap = slots[1]?.getAttribute('aria-label') || '';
+      const frames = slots.length === 3 && /交换第一帧和最后一帧|swap.*(?:first|start).*?(?:last|end)/i.test(swap)
+        ? [slots[0], slots[2]].map(slot => [...slot.querySelectorAll('button img')].filter(img => {
+            // The image can extend underneath the editor but is clipped by its slot.
+            const r = slot.getBoundingClientRect();
+            return slot.matches('.frame-trigger') && visible(img) &&
+              (r.bottom <= bounds.top + 2 || r.right <= bounds.left + 2) &&
+              img.complete && img.naturalWidth > 0 && img.naturalHeight > 0 && img.currentSrc;
+          }).map(img => img.currentSrc))
+        : [];
+      return {frames, settings: triggers.length === 1 ? triggers[0].innerText.trim() : '',
+        prompt: input.innerText.trim()};
+    }, {editor, settings});
+    const verifyThumbnails = state => {
+      if (state.frames.length !== 2 || state.frames.some(slot => slot.length !== 1) ||
+          state.frames[0][0] === state.frames[1][0]) {
+        throw new Stop('UI_UNSUPPORTED', 'Frame gate: expected one loaded thumbnail in each prompt frame slot');
+      }
+    };
+    verifyThumbnails(await readComposer());
+
+    const findVideoTiles = () => page.evaluate(() => [...document.querySelectorAll('flow-video-tile')].flatMap(tile => {
+      const image = tile.querySelector('img');
+      const icon = [...tile.querySelectorAll('mat-icon')].find(el => el.textContent.trim() === 'play_circle');
+      const r = tile.getBoundingClientRect();
+      return icon && image?.currentSrc && r.width > 0 && r.height > 0
+        ? [{id: image.currentSrc, x: r.left + r.width / 2, y: r.top + r.height / 2}] : [];
+    }));
+    const baselineTiles = new Set((await findVideoTiles()).map(tile => tile.id));
+
+    await page.click(editor, {label: 'focus Flow prompt input'});
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.paste(cfg.shot.prompt);
+    await observe();
+    const composer = await readComposer();
+    verifyThumbnails(composer);
+    const normalized = text => text.replace(/\s+/g, ' ').trim();
+    if (normalized(composer.prompt) !== normalized(cfg.shot.prompt)) {
+      throw new Stop('UI_UNSUPPORTED', 'Prompt text did not match the shot');
+    }
+    const actualDurations = durationIn(composer.settings);
+    const aspects = [...composer.settings.matchAll(/(?:^|\s|·)(crop_\d+_\d+|\d+\s*:\s*\d+)(?=$|\s|·)/gi)];
+    const counts = [...composer.settings.matchAll(/(?:^|\s|·)(?:x|×)\s*(\d+)(?=$|\s|·)/gi)];
+    if (actualDurations.length !== 1 || actualDurations[0] !== cfg.shot.duration_seconds ||
+        aspects.length !== 1 || !/^(?:9\s*:\s*16|crop_9_16)$/i.test(aspects[0][1]) ||
+        counts.length !== 1 || counts[0][1] !== '1' ||
+        !/^(?:视频|Video)\s*·/i.test(composer.settings)) {
+      throw new Stop('UI_UNSUPPORTED', 'Settings gate: expected ' + cfg.shot.duration_seconds +
+        's, 9:16, x1 video; read ' + JSON.stringify(composer.settings));
+    }
+    await page.click('.base-prompt-box button[aria-label="开始生成"], .base-prompt-box button[aria-label="Generate"], .base-prompt-box button[aria-label="Create"]',
+      {label: 'submit verified Flow shot'});
+
+    // Poll until a new generated VIDEO card (with play_circle badge) finishes rendering
+    const deadline = Date.now() + cfg.timeout;
+    let ready = false;
+    while (Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 4000));
+      await observe();
+      const textState = await page.evaluate(() => {
+        const text = document.body.innerText || '';
+        return {
+          failed: /generation failed|couldn.t generate|生成失败|无法生成/i.test(text)
+        };
+      });
+      if (textState.failed) throw new Stop('GENERATION_FAILED', 'Flow generation failed');
+      const fresh = (await findVideoTiles()).filter(tile => !baselineTiles.has(tile.id));
+      if (fresh.length > 1) throw new Stop('UI_UNSUPPORTED', 'Multiple new Flow video tiles');
+      if (fresh.length === 1) {
+        await page.mouse.click(fresh[0].x, fresh[0].y, { label: 'open generated video' });
+        await new Promise(resolve => setTimeout(resolve, 2500));
+        ready = true;
+        break;
+      }
+    }
+    if (!ready) throw new Stop('TIMEOUT', 'Generation deadline exceeded');
+
+    // Wait for download button to become enabled (rendering finished), then download 720p MP4
+    const downloadDeadline = Date.now() + 45000;
+    while (Date.now() < downloadDeadline) {
+      const enabled = await page.evaluate(() => {
+        const b = document.querySelector('button[aria-label="下载媒体内容"], button[aria-label*="Download" i]');
+        return Boolean(b && !b.disabled && b.getBoundingClientRect().width > 0);
+      });
+      if (enabled) break;
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }
+    await clickTextBtn({ aria: '下载媒体内容|Download' }, 'open download menu');
+    const downloadPromise = page.waitForEvent('download', { timeout: 45000 });
+    downloadPromise.catch(() => {});
+    await clickTextBtn({ text: '720p|原始尺寸|Original' }, 'download 720p original');
+    const download = await downloadPromise;
+    if (!/\.mp4$/i.test(download.suggestedFilename())) throw new Stop('DOWNLOAD_FAILED', 'Expected MP4 download, got ' + download.suggestedFilename());
+    await download.saveAs(cfg.video);
+    const stat = await fs.stat(cfg.video);
+    if (!stat.size) throw new Stop('DOWNLOAD_FAILED', 'Empty video download');
+    await writeResult({status: 'SUCCESS', shot: cfg.shot.shot, video: cfg.video, bytes: stat.size,
+      duration_seconds: cfg.shot.duration_seconds, settings: composer.settings, frame_thumbnails: 2});
+  } else {
+    throw new Stop('UI_UNSUPPORTED', 'Flow composer does not expose verifiable frame slots and settings');
   }
-  // 4. Fill the English motion prompt and submit exactly once.
-  state = await observe();
-  if (state.editors.length !== 1) throw new Stop('UI_UNSUPPORTED', 'Expected one prompt editor');
-  await action(() => page.fill(state.editors[0].selector, cfg.shot.prompt));
-  const baseline = new Set((await observe()).videos.map(v => v.src));
-  await clickNamed(/^(?:Generate|Create|生成|创建|arrow_forward)$/i, 'generate video');
-  // 5. Poll only for a newly generated playable video, with a bounded deadline.
-  const deadline = Date.now() + cfg.timeout;
-  let video;
-  while (Date.now() < deadline) {
-    state = await observe();
-    if (/generation failed|couldn.t generate|生成失败/i.test(state.text)) throw new Stop('GENERATION_FAILED', 'Flow generation failed');
-    const fresh = state.videos.filter(v => v.src && !baseline.has(v.src) && v.ready >= 2);
-    if (fresh.length > 1) throw new Stop('UI_UNSUPPORTED', 'Multiple new results; cannot choose clip safely');
-    if (fresh.length === 1) { video = fresh[0]; break; }
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-  if (!video) throw new Stop('TIMEOUT', 'Generation deadline exceeded');
-  // 6. Download through the documented event API; do not fetch private URLs.
-  const downloadSelector = unique(video.buttons, /^(?:Download|下载|download)$/i, 'result download');
-  await observe();
-  const downloadPromise = page.waitForEvent('download', {timeout: 30000});
-  downloadPromise.catch(() => {});
-  await page.click(downloadSelector, {label: 'download generated Flow video'});
-  await observe();
-  const download = await downloadPromise;
-  if (!/\.mp4$/i.test(download.suggestedFilename())) throw new Stop('DOWNLOAD_FAILED', 'Expected an MP4 download');
-  // Python reserves a unique round directory; this never replaces user clips.
-  await download.saveAs(cfg.video);
-  await observe();
-  const stat = await fs.stat(cfg.video);
-  if (!stat.size) throw new Stop('DOWNLOAD_FAILED', 'Empty video download');
-  await writeResult({status: 'SUCCESS', shot: cfg.shot.shot, video: cfg.video, bytes: stat.size});
 } catch (error) { await failure(error); }
 '''
 
@@ -296,7 +482,7 @@ def execute_mjs(source: str, round_dir: Path, timeout: float = 330) -> dict:
 
 
 def _fingerprint(shot: dict) -> str:
-    digest = hashlib.sha256(shot["prompt"].encode("utf-8"))
+    digest = hashlib.sha256(f'{shot["duration_seconds"]}s|9:16|x1|{shot["prompt"]}'.encode("utf-8"))
     for key in ("start_frame", "end_frame"):
         digest.update(Path(shot[key]).read_bytes())
     return digest.hexdigest()
@@ -322,6 +508,26 @@ try {
 }
 '''
     return execute_mjs(source, folder, 45)
+
+
+def verify_download(video: Path, duration_seconds: int) -> float:
+    """Reject playable downloads with the wrong duration or aspect ratio."""
+    try:
+        completed = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream=width,height:format=duration", "-of", "json", str(video)],
+            capture_output=True, check=True, timeout=30,
+        )
+        metadata = json.loads(completed.stdout)
+        stream = metadata["streams"][0]
+        duration = float(metadata["format"]["duration"])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError) as exc:
+        raise ValueError("Cannot verify downloaded video with ffprobe") from exc
+    if not math.isfinite(duration) or abs(duration - duration_seconds) > 0.15:
+        raise ValueError(f"Downloaded video is {duration:g}s; expected {duration_seconds}s")
+    if stream["width"] <= 0 or stream["height"] <= 0 or stream["width"] * 16 != stream["height"] * 9:
+        raise ValueError("Downloaded video is not 9:16")
+    return duration
 
 
 def run_shots(shots: list[dict], out_dir: Path, space_name: str = "flow-replicator",
@@ -355,8 +561,12 @@ def run_shots(shots: list[dict], out_dir: Path, space_name: str = "flow-replicat
         source = render_ego_generate_mjs(shot, space_name, round_dir / "result.json", video, url, timeout)
         result = execute_mjs(source, round_dir, timeout + 120)
         if result["status"] == "SUCCESS":
-            if result.get("video") != video.as_posix() or not video.is_file() or not video.stat().st_size:
-                result = {"status": "DOWNLOAD_FAILED", "error": "Missing or unexpected downloaded video"}
+            try:
+                if result.get("video") != video.as_posix() or not video.is_file() or not video.stat().st_size:
+                    raise ValueError("Missing or unexpected downloaded video")
+                result["verified_duration_seconds"] = verify_download(video, shot["duration_seconds"])
+            except ValueError as exc:
+                result.update(status="DOWNLOAD_FAILED", error=str(exc))
         result = {**result, "shot": shot["shot"], "fingerprint": fingerprint}
         temporary = video_dir / "receipt.json"
         temporary.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")

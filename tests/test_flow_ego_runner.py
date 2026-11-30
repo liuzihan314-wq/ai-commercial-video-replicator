@@ -75,6 +75,12 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing ef"):
             runner.load_task_shots(self.task)
 
+    def test_missing_workbench_duration_fails_closed(self):
+        path = self.task / "analysis.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("成片取 2s", "时长待定"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "workbench duration"):
+            runner.load_task_shots(self.task)
+
     def test_no_image_prompt_fallback(self):
         path = self.task / "analysis.md"
         path.write_text(path.read_text(encoding="utf-8").replace("微动作词", "未标注词"), encoding="utf-8")
@@ -155,8 +161,10 @@ class RunnerTests(unittest.TestCase):
             Path(cfg["video"]).write_bytes(b"video")
             return {"status": "SUCCESS", "video": cfg["video"]}
 
-        with patch.object(runner, "execute_mjs", side_effect=fake_execute) as mock:
+        with (patch.object(runner, "execute_mjs", side_effect=fake_execute) as mock,
+              patch.object(runner, "verify_download", return_value=3.01) as verify):
             self.assertEqual(runner.run_shots(shots, out)["status"], "SUCCESS")
+            self.assertEqual(verify.call_count, 2)
             again = runner.run_shots(shots, out)
             self.assertTrue(all(r["skipped"] for r in again["results"]))
             self.assertEqual(mock.call_count, 2)
@@ -185,6 +193,19 @@ class RunnerTests(unittest.TestCase):
         with patch.object(runner, "execute_mjs", return_value={"status": "SUCCESS", "video": "unexpected.mp4"}):
             result = runner.run_shots(runner.load_task_shots(self.task, [1]), self.base / "out")
         self.assertEqual(result["status"], "DOWNLOAD_FAILED")
+
+    def test_download_metadata_must_match_requested_duration_and_aspect(self):
+        for width, height, duration, error in ((720, 1280, "4.04", None),
+                                               (720, 1280, "8.04", "expected 4s"),
+                                               (1280, 720, "4.04", "not 9:16")):
+            metadata = {"streams": [{"width": width, "height": height}], "format": {"duration": duration}}
+            process = subprocess.CompletedProcess([], 0, json.dumps(metadata))
+            with self.subTest(duration=duration, width=width), patch.object(runner.subprocess, "run", return_value=process):
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        runner.verify_download(self.base / "download.mp4", 4)
+                else:
+                    self.assertEqual(runner.verify_download(self.base / "download.mp4", 4), 4.04)
 
     def test_timeout_validation(self):
         for value in (0, -1, float("inf"), float("nan")):
@@ -221,31 +242,56 @@ class JavascriptTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
 
     def execute(self, *, gate="", url="https://labs.google/fx/tools/flow", generate=False,
-                timeout=False, after_click=False, popup=False, unsupported=False):
+                timeout=False, after_click=False, popup=False, unsupported=False,
+                thumbnails=None, settings=None):
         out = Path(tempfile.gettempdir()) / "flow-mock-result.json"
-        shot = {"shot": 1, "start_frame": '\x43:/\u4e2d\u6587/first.jpg', "end_frame": '\x43:/\u4e2d\u6587/end.jpg', "prompt": "A woman lifts a bell. 'quoted'\nMotion."}
-        source = (runner.render_ego_generate_mjs(shot, "space", out, out.with_suffix(".mp4"), timeout=0.01)
+        shot = {"shot": 1, "duration_seconds": 4, "start_frame": '\x43:/\u4e2d\u6587/first.jpg', "end_frame": '\x43:/\u4e2d\u6587/end.jpg', "prompt": "A woman lifts a bell. 'quoted'\nMotion."}
+        source = (runner.render_ego_generate_mjs(shot, "space", out, out.with_suffix(".mp4"), timeout=0.1)
                   if generate else runner.render_ego_probe_mjs(url, "space", out))
-        options = json.dumps(dict(gate=gate, url=url, timeout=timeout, after_click=after_click, popup=popup, unsupported=unsupported))
+        options = json.dumps(dict(gate=gate, url=url, timeout=timeout, after_click=after_click, popup=popup, unsupported=unsupported,
+                                  thumbnails=thumbnails, settings=settings))
         harness = r'''
 const options = OPTIONS;
 const writes = {}, calls = [];
-let generated = false, clicked = false;
+let generated = false, clicked = false, duration = 8, prompt = '';
+let clock = 0;
+Date.now = () => clock += 40;
+globalThis.setTimeout = callback => { callback(); };
 const fs = {writeFile: async (p,v) => {writes[p] = v;}, stat: async () => ({size: 100})};
 const state = () => ({text: options.gate && (!options.after_click || clicked) ? options.gate : 'Flow', title: 'Flow',
-  buttons: options.unsupported ? [] : [{selector:'mode',text:'Frames to Video'}, {selector:'generate',text:'Generate'}],
-  inputs: [{selector:'sf',text:'Start frame'}, {selector:'ef',text:'End frame'}],
-  editors: [{selector:'editor'}],
-  videos: generated && !options.timeout ? [{src:'new.mp4',ready:4,buttons:[{selector:'download',text:'Download'}]}] : []});
+  buttons: options.unsupported ? [] : [{selector:'settings',text:'设置触发器'}],
+  inputs: [{selector:'sf',text:'Start frame'}, {selector:'ef',text:'End frame'}], editors: [], videos: []});
+const currentSettings = () => '视频 · 720p · ' + duration + ' 秒\ncrop_9_16\nx1';
 const mockPage = {
   url: async () => options.url,
   snapshot: async () => 'snapshot',
   screenshot: async () => 'mock.png',
   goto: async () => {calls.push('goto');},
-  evaluate: async () => state(),
-  click: async s => {calls.push(s); clicked = true; if (s === 'generate') generated = true;},
-  setInputFiles: async s => {calls.push(s);},
-  fill: async () => {calls.push('fill');},
+  evaluate: async (fn,spec) => {
+    const body = String(fn);
+    if (spec?.editor) return {frames: options.thumbnails ?? [['first'],['last']],
+      settings: options.settings ?? currentSettings(), prompt};
+    if (spec?.text || spec?.aria) return {x:100,y:100};
+    if (typeof spec === 'string' && spec.includes('range')) return {steps: 12};
+    if (typeof spec === 'string' && spec.includes('设置触发器')) return currentSettings();
+    if (typeof spec === 'string' && spec.endsWith('.jpg')) return body.includes('.some(el =>') ? false : {x:100,y:100};
+    if (body.includes('flow-video-tile')) return generated && !options.timeout ? [{id:'new',x:100,y:100}] : [];
+    if (body.includes('下载媒体内容')) return true;
+    if (body.includes('failed:')) return {failed:false};
+    return state();
+  },
+  press: async (selector,key) => { duration = key === 'Home' ? 3 : duration + 1; },
+  click: async (selector, opts) => {
+    if (opts?.label === 'submit verified Flow shot') { calls.push('generate'); generated = true; }
+  },
+  mouse: {click: async (_x, _y, opts) => {
+    if (opts?.label === 'select frames mode') {calls.push('mode'); clicked = true;}
+    if (opts?.label === 'download 720p original') calls.push('download');
+  }},
+  keyboard: {press: async () => {}, paste: async text => {prompt = text; calls.push('fill');}},
+  waitForFunction: async () => true,
+  waitForSelector: async () => {},
+  waitForFileChooser: async () => ({setFiles: async path => {calls.push(path.endsWith('first.jpg') ? 'sf' : 'ef');}}),
   waitForEvent: async () => ({suggestedFilename: () => 'new.mp4', saveAs: async () => {calls.push('saveAs');}})
 };
 const mockTask = {spaceId:7,page:() => mockPage,tabs:async () => options.popup ? [{url:'https://accounts.google.com/ServiceLogin'}] : [],handOff:async () => {calls.push('handoff');}};
@@ -283,16 +329,32 @@ globalThis.taskSpace = async () => mockTask;
     def test_gate_after_action_stops_immediately(self):
         result, calls = self.execute(gate="Sign in", generate=True, after_click=True)
         self.assertEqual(result["status"], "NEEDS_HUMAN_VERIFY")
-        self.assertEqual(calls, ["goto", "mode", "handoff"])
+        self.assertEqual(calls, ["goto", "mode", "sf", "ef", "fill", "handoff"])
 
     def test_generation_success_upload_prompt_and_download_order(self):
         result, calls = self.execute(generate=True)
-        self.assertEqual(result["status"], "SUCCESS")
+        self.assertEqual(result["status"], "SUCCESS", result)
         self.assertEqual(calls, ["goto", "mode", "sf", "ef", "fill", "generate", "download", "saveAs"])
+
+    def test_frame_gate_rejects_missing_extra_or_duplicate_thumbnails(self):
+        for thumbs in ([], [["first"], []], [["first", "extra"], ["last"]], [["same"], ["same"]]):
+            with self.subTest(thumbs=thumbs):
+                result, calls = self.execute(generate=True, thumbnails=thumbs)
+                self.assertIn("Frame gate", result["error"])
+                self.assertNotIn("generate", calls)
+
+    def test_settings_gate_rejects_each_wrong_value(self):
+        for settings in ("视频 · 720p · 8 秒 crop_9_16 x1", "视频 · 720p · 4 秒 crop_16_9 x1",
+                         "视频 · 720p · 4 秒 crop_9_16 x10", "视频 · 720p · 14 秒 crop_9_16 x1",
+                         "视频 · 720p · 4 秒 crop_9_16 x1 x2", ""):
+            with self.subTest(settings=settings):
+                result, calls = self.execute(generate=True, settings=settings)
+                self.assertIn("Settings gate", result["error"])
+                self.assertNotIn("generate", calls)
 
     def test_generation_deadline(self):
         result, calls = self.execute(generate=True, timeout=True)
-        self.assertEqual(result["status"], "TIMEOUT")
+        self.assertEqual(result["status"], "TIMEOUT", result)
         self.assertEqual(calls.count("generate"), 1)
         self.assertNotIn("download", calls)
 
