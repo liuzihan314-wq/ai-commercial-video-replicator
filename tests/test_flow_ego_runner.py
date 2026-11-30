@@ -312,7 +312,7 @@ globalThis.taskSpace = async () => mockTask;
         self.assertEqual(len(result["file_inputs"]), 2)
 
     def test_all_gate_signals_stop_before_navigation_or_actions(self):
-        for signal in ("recaptcha", "Verify you are human", "Sign in", "unusual traffic", "quota exceeded", "Too many requests", "Not enough credits", "请登录", "滑块验证", "风控"):
+        for signal in ("recaptcha", "Verify you are human", "Sign in", "unusual traffic", "We detected unusual activity", "我们发现了一些异常活动", "quota exceeded", "Too many requests", "Not enough credits", "请登录", "滑块验证", "风控"):
             with self.subTest(signal=signal):
                 result, calls = self.execute(gate=signal, generate=True)
                 self.assertEqual(result["status"], "NEEDS_HUMAN_VERIFY")

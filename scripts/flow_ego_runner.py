@@ -86,7 +86,7 @@ class Stop extends Error {
 }
 function risk(url, text) {
   return /accounts\.google\.com|\/sorry(?:\/|\?)/i.test(url) ||
-    /recaptcha|captcha|verify you are human|sign\s*in|log\s*in|unusual traffic|too many requests|quota|rate limit|insufficient credits|not enough credits|resource exhausted|验证|驗證|登录|登入|配额|额度|风控|異常流量|异常流量/i.test(text);
+    /recaptcha|captcha|verify you are human|sign\s*in|log\s*in|unusual traffic|unusual activity|too many requests|quota|rate limit|insufficient credits|not enough credits|resource exhausted|验证|驗證|登录|登入|配额|额度|风控|異常流量|异常流量|異常活動|异常活动/i.test(text);
 }
 async function observe() {
   const url = await page.url();
