@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="同步观看 Framecraft 的公开样例参考原片和复刻成片。">
+<title>陶风与海风 · Framecraft 视频对比</title>
+<style>
+:root{color-scheme:dark;--bg:#181715;--text:#faf3e5;--muted:#d4c6b0;--accent:#f7cf99;--line:#5a5044}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#3e3126,var(--bg) 70%);color:var(--text);font-family:system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:clamp(18px,5vw,50px)}a{color:var(--accent)}header{margin-bottom:25px}
+h1{font:700 clamp(32px,6vw,64px)/1.12 Georgia,"Songti SC",serif;margin:14px 0}p{line-height:1.65;color:var(--muted);max-width:64ch}
+.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,3vw,30px)}
+figure{margin:0;min-width:0}figcaption{font-weight:700;margin-bottom:8px}video{display:block;width:100%;max-height:63vh;background:#090807;border:1px solid var(--line);border-radius:12px;aspect-ratio:9/16}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}button,select{font:inherit;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:#29231d;color:var(--text)}button{cursor:pointer}button#play{background:var(--accent);color:#241a11;font-weight:700}
+input{flex:1;min-width:105px;accent-color:var(--accent)}output{font-variant-numeric:tabular-nums;min-width:5ch}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="https://github.com/liuzihan314-wq/ai-commercial-video-replicator">返回 Framecraft 仓库</a>
+<h1>陶风与海风</h1>
+<p>同步看参考原片和 15 镜复刻成片，比较景别、动作节奏与泰英故事字幕的落版。</p>
+</header>
+<section class="comparison" aria-label="左右视频对比">
+<figure><figcaption>参考原片</figcaption><video id="reference" src="reference.mp4" poster="reference.jpg" playsinline muted preload="metadata" aria-label="参考原片"></video></figure>
+<figure><figcaption>复刻成片 · 泰英字幕</figcaption><video id="remake" src="remake.mp4" poster="remake.jpg" playsinline muted preload="metadata" aria-label="带泰英字幕的复刻成片"></video></figure>
+</section>
+<div class="controls">
+<button id="play" type="button">同步播放</button>
+<input id="seek" aria-label="同步播放进度" type="range" min="0" max="100" value="0" step="0.1">
+<output id="time" for="seek">0:00</output>
+<label for="audio">声音</label>
+<select id="audio"><option value="none">静音</option><option value="reference">参考原片</option><option value="remake">复刻成片</option></select>
+</div>
+<p id="status" role="status"></p>
+<p>两段视频按实际时间同步。它们长度不同时，较短的一侧会停在末帧。</p>
+<p><a href="reference.mp4">打开原片 MP4</a> · <a href="remake.mp4">打开复刻 MP4</a></p>
+</main>
+<script>
+const reference = document.querySelector('#reference');
+const remake = document.querySelector('#remake');
+const videos = [reference, remake];
+const play = document.querySelector('#play');
+const seek = document.querySelector('#seek');
+const time = document.querySelector('#time');
+const status = document.querySelector('#status');
+let playing = false;
+const ready = () => videos.every(video => Number.isFinite(video.duration));
+const length = () => ready() ? Math.max(...videos.map(video => video.duration)) : 0;
+const position = () => Math.max(...videos.map(video => video.currentTime));
+function jump(seconds) {
+  for (const video of videos) video.currentTime = Math.min(seconds, video.duration);
+}
+function pause() {
+  playing = false;
+  for (const video of videos) video.pause();
+  play.textContent = '同步播放';
+}
+function refresh() {
+  if (!ready()) return;
+  const seconds = Math.floor(position());
+  seek.value = String(100 * position() / length());
+  time.value = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+async function start() {
+  if (!ready()) return;
+  if (videos.every(video => video.ended)) jump(0);
+  try {
+    await Promise.all(videos.filter(video => !video.ended).map(video => video.play()));
+    playing = true;
+    play.textContent = '暂停';
+    status.textContent = '';
+  } catch {
+    pause();
+    status.textContent = '浏览器暂停了视频。可以重试或使用下方的 MP4 链接。';
+  }
+}
+play.addEventListener('click', () => playing ? pause() : start());
+seek.addEventListener('input', () => {
+  if (!ready()) return;
+  const wasPlaying = playing;
+  pause();
+  jump(Number(seek.value) * length() / 100);
+  if (wasPlaying) start();
+});
+document.querySelector('#audio').addEventListener('change', event => {
+  for (const video of videos) video.muted = video.id !== event.target.value;
+});
+for (const video of videos) {
+  video.addEventListener('timeupdate', refresh);
+  video.addEventListener('ended', () => {
+    if (videos.every(clip => clip.ended)) pause();
+  });
+  video.addEventListener('error', () => {
+    pause();
+    status.textContent = '有视频加载失败。可以使用下方的 MP4 链接。';
+  });
+}
+</script>
+</body>
+</html>

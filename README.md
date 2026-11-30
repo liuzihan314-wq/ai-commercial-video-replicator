@@ -1,63 +1,37 @@
-# Framecraft · 爆款复刻与故事字幕工作台
+# Framecraft · 从参考短片到可交付的本地化视频
 
-![Python standard library](https://img.shields.io/badge/Python-standard_library-3776AB)
-![零 API 沙盒](https://img.shields.io/badge/Demo-zero_API-2E8B57)
-![MIT](https://img.shields.io/badge/License-MIT-blue)
+给内容团队的分镜复刻工作台。把一条获授权的参考视频存进 Notion，工作流会拆分镜头、按内容选择制作路线，再把首尾帧、双语提示词和成片质检放到同一个制作流程里。
 
-**Turn a reference into a repeatable storyboard, then localize the story.**
-面向品牌内容团队的商业短片复刻与东南亚双语故事字幕工作台。
+## 先看片，再看流程
 
-![Public demo storyboard](docs/assets/hero_storyboard.jpg)
+### 《陶风与海风》｜15 镜公开样例
 
-> 公开沙盒素材的流程演示。图像不代表真实广告客户效果；沙盒审片为确定性模拟。
+[![左侧是参考原片，右侧是复刻成片。点击打开同步播放器。](docs/demo/preview.gif)](https://liuzihan314-wq.github.io/ai-commercial-video-replicator/demo/)
 
-## Quick start · 三步体验
+**[打开同步视频对比 ↗](https://liuzihan314-wq.github.io/ai-commercial-video-replicator/demo/)** · [单独看参考原片](docs/demo/reference.mp4) · [单独看复刻成片](docs/demo/remake.mp4)
 
-预装 Python 3.10+、ffmpeg/ffprobe（含 libass）。首次字体下载需要联网。
-三分钟是素材和字体就绪后的体验目标，实际取决于机器性能。
+左侧是公开样例的参考视频，右侧是用仓库自带的 15 段镜头重新合成并烧入泰英故事字幕的成片。可以用同一个播放键，对照构图、动作节奏、转场和字幕落版。视频展示真实的拼接与字幕输出，零 API 沙盒使用已有镜头并模拟审片重试。
 
-1. 创建隔离环境：`python -m venv .venv`。
-2. 准备字体：`.venv/Scripts/python.exe scripts/subtitle_artist.py fetch-fonts --with-cjk`。
-3. 跑沙盒：`.venv/Scripts/python.exe scripts/pipeline_runner.py run --task-dir examples/taofeng_demo --mode sandbox --lang th --out-dir .tmp/demo`。
+## 为什么用这个流程
 
-macOS/Linux 将 `.venv/Scripts/python.exe` 换成 `.venv/bin/python`。
-沙盒运行只用标准库与 ffmpeg，不需要 pip 安装；YouTube 采集可选安装 requirements.txt。
+| 常见卡点 | Framecraft 的处理方式 |
+| --- | --- |
+| 参考链接散在聊天和收藏里 | **Notion 收单和追踪。** 把链接放进待办库。现有部署每天北京时间 23:00 扫描所有待处理项，回写拆解结果和状态，隔天积压也会进入处理。原片保存在本地，Notion 保留链接、提示词和质检结论。 |
+| 每条视频都用一套提示词，长镜容易断、商业镜头容易漂 | **自动选择制作路线。** 工作流分析参考片，按内容进入 Muse、Flow 连续长镜或 Flow 商业精品轨。商业轨按镜准备定妆参考、首尾帧和英文微动作词，工作台同时提供中文对照。 |
+| 成片有问题，只能整条返工 | **按镜核对和返工。** 本地检查尺寸、黑帧、冻帧等问题。六帧对比和质检报告帮助定位具体镜头，工作台可复制该镜的英文返工词。 |
+| 做完一版还要为每个市场重新剪 | **复用镜头，换一条字幕轨。** 同一组成片可生成泰英、越英、印尼英或中英故事字幕，保留镜头节奏，按市场校对文案。 |
 
-## Architecture · 工作流
+Notion 数据库与定时巡检属于自用部署，需要自己的 Notion 和自动化配置。公开仓库可直接运行零 API 沙盒，支持已有素材的半自动制作。Google API 的真实生成与独立盲审仍待端到端验收。
 
-```mermaid
-flowchart LR
-  A[授权参考与品牌素材] --> B[分镜与双语画布]
-  B --> C[人工 Flow 生成或自带素材]
-  C --> D[裁切与合片]
-  D --> E[本地化故事字幕]
-  E --> F[六帧对照与人工验收]
-```
+## 在本机跑一遍
 
-![上排参考，下排沙盒拼接](docs/assets/compare_6frame.jpg)
+需要 Python 3.10+ 和带 libass 的 FFmpeg。首次下载字体需要联网。
 
-## Production economics · 成本与周期
+~~~
+python scripts/subtitle_artist.py fetch-fonts --with-cjk
+python scripts/pipeline_runner.py run --task-dir examples/taofeng_demo --mode sandbox --lang th --out-dir .tmp/demo
+~~~
 
-| 方式 | 单条成本 | 周期 | 多语种边际成本 | 人工环节 |
-| --- | --- | --- | --- | --- |
-| 商业实拍 | 人员、场地、设备与后期，按项目报价 | 筹备、拍摄、后期排期 | 翻译、配音、重剪，必要时补拍 | 全流程 |
-| 代拍团队 | 服务费、样品与修改费，按供应商报价 | 寄样与交付排期 | 按语言和版本追加费用 | 简报、审片、返工 |
-| 本工作台半自动 | 模型生成费、人工工时、本机算力 | 按镜头并行，受生成与返工影响 | 翻译校对、字幕渲染及必要的口型重做 | 素材、生成投喂、验收 |
-| API 辅助 | 模型调用量乘单价，加重试与人工 | 受配额、网络与审片影响 | 文案调用、渲染、校对 | 配置、审片、异常处理 |
+输出包括 15 镜合片、泰英字幕成片、六帧对比和处理日志。打开工作台、采集配置与素材清单见 [制作指南](docs/SHOWCASE.md)。
 
-不承诺固定节省比例。API 模式可调用模型审片，图像/视频生成仍为可替换接口，当前复用本地镜头。
-
-## Brand input kit · 品牌素材速查
-
-产品多角度高清图与场景参考 → 外观约束；模特参考或情绪板 → 定妆与风格；
-15–60 秒授权参考视频 → 节奏与分镜；已获授权的纯音乐 BGM 与卖点关键词 → 混音与字幕叙事。
-
-详见 [展示与批量生产 SOP](docs/SHOWCASE.md)。素材、音乐、商标与肖像的使用权需自行确认。
-
-## Next milestones · 演进方向
-
-- 扩展真实生成提供方适配与质量评估。
-- 补充经授权的商业案例和可复现成本记录。
-- 强化多语种人工校对与版本管理。
-
-MIT 适用于本仓库代码；第三方字体和用户输入媒体遵循各自许可。
+代码采用 MIT 许可证。公开样例用于演示流程。制作商业内容时，请使用已获授权的参考视频、音乐和肖像素材。
