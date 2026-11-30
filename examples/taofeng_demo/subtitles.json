@@ -1,0 +1,66 @@
+{
+  "title": "陶风与海风",
+  "langs": ["zh", "th", "vi", "id"],
+  "cues": [
+    {
+      "start": 2.0,
+      "end": 6.0,
+      "kind": "line",
+      "text": {
+        "zh": "风从山里来，带着陶土的温度",
+        "th": "ลมจากภูเขา พร้อมไออุ่นของดินเผา",
+        "vi": "Gió từ núi về, mang hơi ấm đất nung",
+        "id": "Angin dari gunung, hangat tanah liat",
+        "en": "THE WIND COMES FROM THE HILLS, WARM WITH CLAY"
+      }
+    },
+    {
+      "start": 9.0,
+      "end": 13.0,
+      "kind": "line",
+      "text": {
+        "zh": "一只铃，等一阵风",
+        "th": "กระดิ่งหนึ่งใบ รอสายลมหนึ่งครั้ง",
+        "vi": "Một chiếc chuông, đợi một cơn gió",
+        "id": "Satu lonceng, menunggu satu hempasan angin",
+        "en": "ONE BELL, WAITING FOR ONE BREEZE"
+      }
+    },
+    {
+      "start": 17.0,
+      "end": 21.0,
+      "kind": "line",
+      "text": {
+        "zh": "她把山的声音，系在身上",
+        "th": "เธอผูกเสียงของภูเขา ไว้กับกาย",
+        "vi": "Nàng buộc âm thanh núi rừng vào thân mình",
+        "id": "Ia mengikat suara gunung pada tubuhnya",
+        "en": "SHE TIES THE SOUND OF THE MOUNTAINS TO HER"
+      }
+    },
+    {
+      "start": 25.0,
+      "end": 29.0,
+      "kind": "line",
+      "text": {
+        "zh": "走到海边，风换了名字",
+        "th": "ถึงริมทะเล ลมเปลี่ยนชื่อ",
+        "vi": "Đến bên biển, gió đổi tên",
+        "id": "Tiba di tepi laut, angin berganti nama",
+        "en": "BY THE SEA, THE WIND TAKES A NEW NAME"
+      }
+    },
+    {
+      "start": 32.5,
+      "end": 37.5,
+      "kind": "title",
+      "text": {
+        "zh": "陶风与海风",
+        "th": "ลมดินเผา · ลมทะเล",
+        "vi": "Gió đất nung · Gió biển",
+        "id": "Angin Tanah Liat · Angin Laut",
+        "en": "CLAY WIND · SEA WIND"
+      }
+    }
+  ]
+}
