@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="同步观看 Framecraft 的公开样例参考原片和复刻成片。">
-<title>陶风与海风 · Framecraft 视频对比</title>
+<meta name="description" content="观看 Framecraft 的 15 镜原片与复刻对比，了解三种制作模式、多轮质检和东南亚双语字幕。">
+<title>Framecraft · 视频复刻工作台与成片对比</title>
 <style>
 :root{color-scheme:dark;--bg:#181715;--text:#faf3e5;--muted:#d4c6b0;--accent:#f7cf99;--line:#5a5044}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#3e3126,var(--bg) 70%);color:var(--text);font-family:system-ui,sans-serif}
@@ -14,6 +14,20 @@ h1{font:700 clamp(32px,6vw,64px)/1.12 Georgia,"Songti SC",serif;margin:14px 0}p{
 figure{margin:0;min-width:0}figcaption{font-weight:700;margin-bottom:8px}video{display:block;width:100%;max-height:63vh;background:#090807;border:1px solid var(--line);border-radius:12px;aspect-ratio:9/16}
 .controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}button,select{font:inherit;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:#29231d;color:var(--text)}button{cursor:pointer}button#play{background:var(--accent);color:#241a11;font-weight:700}
 input{flex:1;min-width:105px;accent-color:var(--accent)}output{font-variant-numeric:tabular-nums;min-width:5ch}
+
+nav{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}
+.showcase-section{margin-top:42px;padding-top:24px;border-top:1px solid var(--line);scroll-margin-top:16px}
+.showcase-section h2{margin:0 0 14px;font-size:clamp(23px,4vw,34px)}
+.showcase-section h3{margin:0 0 8px;font-size:19px}
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.mode,.workflow li{background:#24201b;border:1px solid var(--line);border-radius:12px;padding:15px}
+.mode p,.workflow p{margin:5px 0 0}.state{font-size:.85rem;color:var(--accent);margin:0 0 6px}
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,22%);gap:16px;align-items:start}
+.gallery-image{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
+.gallery-figure{margin:14px 0}.gallery-figure figcaption{font-size:.9rem;font-weight:400;line-height:1.5;color:var(--muted);margin:8px 0}
+.workflow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-left:0;list-style:none}
+@media(max-width:700px){.mode-grid,.workflow{grid-template-columns:1fr}}
+@media(max-width:510px){.shots{grid-template-columns:1fr}.sidebar-snapshot{max-width:230px}}
 </style>
 </head>
 <body>
@@ -22,6 +36,7 @@ input{flex:1;min-width:105px;accent-color:var(--accent)}output{font-variant-nume
 <a href="https://github.com/liuzihan314-wq/ai-commercial-video-replicator">返回 Framecraft 仓库</a>
 <h1>陶风与海风</h1>
 <p>同步看参考原片和 15 镜复刻成片，比较景别、动作节奏与泰英故事字幕的落版。</p>
+<nav aria-label="展示页目录"><a href="#modes">三种制作模式</a><a href="#workbench">工作台实拍</a><a href="#workflow">多轮质检</a></nav>
 </header>
 <section class="comparison" aria-label="左右视频对比">
 <figure><figcaption>参考原片</figcaption><video id="reference" src="reference.mp4" poster="reference.jpg" playsinline muted preload="metadata" aria-label="参考原片"></video></figure>
@@ -37,6 +52,47 @@ input{flex:1;min-width:105px;accent-color:var(--accent)}output{font-variant-nume
 <p id="status" role="status"></p>
 <p>两段视频按实际时间同步。它们长度不同时，较短的一侧会停在末帧。</p>
 <p><a href="reference.mp4">打开原片 MP4</a> · <a href="remake.mp4">打开复刻 MP4</a></p>
+
+<section class="showcase-section" id="modes" aria-labelledby="mode-title">
+  <h2 id="mode-title">按项目阶段选制作模式</h2>
+  <div class="mode-grid">
+    <article class="mode"><div class="state">免 API Key · 可体验</div><h3>01 沙盒</h3><p>用内置的 15 镜样例演示剪辑、泰英字幕和六帧对比。实际生成合片，模拟审片打分和重试。</p></article>
+    <article class="mode"><div class="state">半自动 · 单镜实测</div><h3>02 手工 + Ego 浏览器</h3><p>在双语画布确定分镜与画面。由 Ego 浏览器辅助向 Google Flow 提交首尾帧和动作词，下载后进入本地成片加工。</p></article>
+    <article class="mode"><div class="state">路线可查看 · 待接入</div><h3>03 API 自动化</h3><p>计划串起生图、生视频与独立审片，按镜头安排有限重试。当前运行暂未开放，完整流程待验收。</p></article>
+  </div>
+  <figure class="gallery-figure">
+    <a href="../assets/workbench-modes.png"><img class="gallery-image" src="../assets/workbench-modes.png" width="1023" height="492" loading="lazy" alt="工作台界面展示沙盒、本地成片加工、API 自动复刻三个入口"></a>
+    <figcaption>真实工作台的模式面板。手工 + Ego 产出的镜头可通过「本地成片加工」合片及上字幕，API 模式显示待接入。</figcaption>
+  </figure>
+</section>
+<section class="showcase-section" id="workbench" aria-labelledby="workbench-title">
+  <h2 id="workbench-title">把生产和验收落实到每个镜头</h2>
+  <p>Notion 管理参考链接、制作状态和质检结论。工作台按片型选择 Muse、Flow 连续长镜或商业精品轨，生成镜头卡，方便制作和审片对齐到同一镜。</p>
+  <div class="shots">
+    <figure class="gallery-figure">
+      <a href="../assets/workbench-canvas.png"><img class="gallery-image" src="../assets/workbench-canvas.png" width="1293" height="920" loading="lazy" alt="双语分镜画布，包含原片、参考图、分镜首尾帧、字幕及合片工作区"></a>
+      <figcaption>《山下有松》的制作画布。点击查看镜头卡、首尾帧和合片区原图。</figcaption>
+    </figure>
+    <figure class="gallery-figure sidebar-snapshot">
+      <a href="../assets/workbench-sidebar.png"><img class="gallery-image" src="../assets/workbench-sidebar.png" width="261" height="912" loading="lazy" alt="左侧工具栏的制作进度、字幕、API 和原片对比入口"></a>
+      <figcaption>从左侧查看镜头进度、加字幕和对比成片。</figcaption>
+    </figure>
+  </div>
+</section>
+<section class="showcase-section" id="workflow" aria-labelledby="workflow-title">
+  <h2 id="workflow-title">多轮质检如何支撑批量交付</h2>
+  <ol class="workflow">
+    <li><h3>提交前 · 守住生成规格</h3><p>逐镜核对人物、产品和机位。Ego 提交前回读真实首尾帧、时长、9:16 和 x1，尽早发现投喂错误。</p></li>
+    <li><h3>下载后 · 本地筛掉硬伤</h3><p>检查视频规格、黑帧、冻帧、异常硬切和削波，将问题定位到对应镜头。</p></li>
+    <li><h3>分镜审片 · 返工到具体镜号</h3><p>复核人物、产品、动作和衔接，明确要改什么、哪些区间可保留。沙盒可查看低分打回日志。</p></li>
+    <li><h3>合片后 · 复核并产出多语版本</h3><p>用六帧对比看构图与节奏。复用同一剪辑输出泰英、越英、印尼英或中英字幕，逐语言校对后交付。</p></li>
+  </ol>
+  <p>按镜返工可减少重复生成，复用画面可减少各语言版本的重复剪辑。实际每条成本可按生成费、人工审片、返工和交付数量核算。</p>
+  <figure class="gallery-figure">
+    <a href="../assets/subtitles_showcase.jpg"><img class="gallery-image" src="../assets/subtitles_showcase.jpg" loading="lazy" alt="左侧泰英、中间越英、右侧中英故事字幕画面"></a>
+    <figcaption>字幕排版样例，从左至右为泰英、越英和中英。</figcaption>
+  </figure>
+</section>
 </main>
 <script>
 const reference = document.querySelector('#reference');
