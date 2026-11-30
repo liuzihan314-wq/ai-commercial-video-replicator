@@ -2,158 +2,163 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="观看 Framecraft 的 15 镜原片与复刻对比，了解三种制作模式、多轮质检和东南亚双语字幕。">
-<title>Framecraft · 视频复刻工作台与成片对比</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Framecraft 视频案例集。看原片与复刻同步对照、多 Agent 审片，以及同一剪辑的东南亚字幕版本。">
+<title>Framecraft · 视频案例集</title>
 <style>
-:root{color-scheme:dark;--bg:#181715;--text:#faf3e5;--muted:#d4c6b0;--accent:#f7cf99;--line:#5a5044}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#3e3126,var(--bg) 70%);color:var(--text);font-family:system-ui,sans-serif}
-main{max-width:1000px;margin:auto;padding:clamp(18px,5vw,50px)}a{color:var(--accent)}header{margin-bottom:25px}
-h1{font:700 clamp(32px,6vw,64px)/1.12 Georgia,"Songti SC",serif;margin:14px 0}p{line-height:1.65;color:var(--muted);max-width:64ch}
-.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,3vw,30px)}
-figure{margin:0;min-width:0}figcaption{font-weight:700;margin-bottom:8px}video{display:block;width:100%;max-height:63vh;background:#090807;border:1px solid var(--line);border-radius:12px;aspect-ratio:9/16}
-.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}button,select{font:inherit;border-radius:8px;padding:8px 12px;border:1px solid var(--line);background:#29231d;color:var(--text)}button{cursor:pointer}button#play{background:var(--accent);color:#241a11;font-weight:700}
-input{flex:1;min-width:105px;accent-color:var(--accent)}output{font-variant-numeric:tabular-nums;min-width:5ch}
-
-nav{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}
-.showcase-section{margin-top:42px;padding-top:24px;border-top:1px solid var(--line);scroll-margin-top:16px}
-.showcase-section h2{margin:0 0 14px;font-size:clamp(23px,4vw,34px)}
-.showcase-section h3{margin:0 0 8px;font-size:19px}
-.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
-.mode,.workflow li{background:#24201b;border:1px solid var(--line);border-radius:12px;padding:15px}
-.mode p,.workflow p{margin:5px 0 0}.state{font-size:.85rem;color:var(--accent);margin:0 0 6px}
-.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,22%);gap:16px;align-items:start}
-.gallery-image{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
-.gallery-figure{margin:14px 0}.gallery-figure figcaption{font-size:.9rem;font-weight:400;line-height:1.5;color:var(--muted);margin:8px 0}
-.workflow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-left:0;list-style:none}
-@media(max-width:700px){.mode-grid,.workflow{grid-template-columns:1fr}}
-@media(max-width:510px){.shots{grid-template-columns:1fr}.sidebar-snapshot{max-width:230px}}
+:root{--paper:#f5f2ea;--ink:#222a20;--muted:#545b4d;--line:#d6d6c8;--green:#202f24;--cream:#fffaf0;--serif:Georgia,"Songti SC","Noto Serif CJK SC",serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;line-height:1.65}
+a{color:inherit;text-underline-offset:.25em}button,select,input{font:inherit}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #71894d;outline-offset:4px}
+.shell{width:min(1160px,calc(100% - 48px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:19px 0;border-bottom:1px solid var(--line);gap:18px}.wordmark{font:700 26px var(--serif);text-decoration:none}.top nav{display:flex;gap:21px;flex-wrap:wrap}.top nav a{font-size:14px;text-decoration:none}
+.hero{display:grid;grid-template-columns:1fr .8fr;gap:clamp(28px,6vw,94px);align-items:center;padding:64px 0 76px}.hero h1{font:600 clamp(39px,6.6vw,82px)/1.14 var(--serif);letter-spacing:-.045em;margin:0 0 18px}
+.hero p,.intro{max-width:58ch;color:var(--muted);margin:0 0 22px}.hero-cover{position:relative;margin:0}.hero-cover img{display:block;width:100%;height:clamp(250px,38vw,475px);object-fit:cover;object-position:center 48%;border-radius:2px}.hero-cover figcaption{position:absolute;bottom:0;left:0;padding:8px 13px;background:var(--green);color:var(--cream);font-size:13px}
+.action{display:inline-flex;align-items:center;gap:12px;background:var(--green);color:var(--cream);text-decoration:none;padding:10px 18px;border-radius:3px;font-weight:650}.action+ a{margin-left:15px;font-size:14px}
+section{scroll-margin-top:18px}.section{padding:55px 0;border-top:1px solid var(--line)}h2{font:600 clamp(27px,4.2vw,45px)/1.28 var(--serif);margin:0 0 12px}h3{font-size:18px;line-height:1.4;margin:0 0 8px}p{margin:0 0 10px}.metas{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 22px}.metas span{border:1px solid var(--line);border-radius:999px;padding:2px 11px;font-size:13px}
+.screening{background:var(--green);color:var(--cream);padding:clamp(12px,3vw,28px);border-radius:6px}.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,20px);max-width:710px;margin:auto}.comparison figure{margin:0}.comparison figcaption{font-weight:650;margin-bottom:8px;font-size:14px}.comparison video{display:block;width:100%;aspect-ratio:9/16;max-height:65vh;object-fit:contain;background:#0d130e;border-radius:4px}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:710px;margin:17px auto 0}.controls input{flex:1;min-width:90px;accent-color:#d4bc80}.controls button,.controls select{padding:7px 10px;border-radius:4px;border:1px solid #b8baab;background:var(--cream);color:var(--ink);cursor:pointer}.controls output{font-variant-numeric:tabular-nums}.case-note{max-width:710px;margin:9px auto 0;font-size:13px;color:#e0e6d8}.case-note:empty{display:none}
+.localize{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.9fr);max-width:860px;gap:clamp(20px,8vw,100px);align-items:center}.localize video{width:min(100%,330px);aspect-ratio:9/16;display:block;margin:auto;border-radius:5px;background:#171c15}.localize select{padding:8px 13px;margin:5px 0 14px;border:1px solid var(--line);background:#fffdf7;color:var(--ink);border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card{border:1px solid var(--line);padding:20px;border-radius:5px;background:#fffdf6}.card p,.note,.agent p{color:var(--muted)}.state{font-size:13px;font-weight:650;color:#526742;margin-bottom:8px}
+.agents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:20px 0}.agent{border-top:3px solid #778d64;background:#fffdf6;padding:18px}.agent small{display:block;color:var(--muted);margin-top:10px}.provider-list{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.provider-list span{border:1px solid var(--line);padding:5px 13px;border-radius:4px}
+.gallery{margin-top:20px}.gallery summary{cursor:pointer;font-weight:650}.photos{display:grid;grid-template-columns:1fr minmax(100px,.22fr);gap:16px;margin-top:15px}.photos figure{margin:0}.photos a:first-child{display:block}.photos img{display:block;width:100%;height:auto;border:1px solid var(--line)}.photos figcaption{margin:6px 0 15px;font-size:13px;color:var(--muted)}footer{padding:20px 0 40px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+@media(max-width:720px){.shell{width:calc(100% - 32px)}.hero{padding:38px 0 48px;gap:23px}.hero,.localize,.grid,.agents{grid-template-columns:1fr}.hero-cover img{height:285px}.section{padding:42px 0}.top nav{gap:11px}.controls label{flex-basis:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<main>
-<header>
-<a href="https://github.com/liuzihan314-wq/ai-commercial-video-replicator">返回 Framecraft 仓库</a>
-<h1>陶风与海风</h1>
-<p>同步看参考原片和 15 镜复刻成片，比较景别、动作节奏与泰英故事字幕的落版。</p>
-<nav aria-label="展示页目录"><a href="#modes">三种制作模式</a><a href="#workbench">工作台实拍</a><a href="#workflow">多轮质检</a></nav>
+<header class="shell top">
+  <a class="wordmark" href="./">Framecraft</a>
+  <nav aria-label="作品集导航"><a href="#work">案例</a><a href="#workflow">多 Agent 质检</a><a href="#modes">制作模式</a><a href="https://github.com/liuzihan314-wq/ai-commercial-video-replicator">GitHub ↗</a></nav>
 </header>
-<section class="comparison" aria-label="左右视频对比">
-<figure><figcaption>参考原片</figcaption><video id="reference" src="reference.mp4" poster="reference.jpg" playsinline muted preload="metadata" aria-label="参考原片"></video></figure>
-<figure><figcaption>复刻成片 · 泰英字幕</figcaption><video id="remake" src="remake.mp4" poster="remake.jpg" playsinline muted preload="metadata" aria-label="带泰英字幕的复刻成片"></video></figure>
-</section>
-<div class="controls">
-<button id="play" type="button">同步播放</button>
-<input id="seek" aria-label="同步播放进度" type="range" min="0" max="100" value="0" step="0.1">
-<output id="time" for="seek">0:00</output>
-<label for="audio">声音</label>
-<select id="audio"><option value="none">静音</option><option value="reference">参考原片</option><option value="remake">复刻成片</option></select>
-</div>
-<p id="status" role="status"></p>
-<p>两段视频按实际时间同步。它们长度不同时，较短的一侧会停在末帧。</p>
-<p><a href="reference.mp4">打开原片 MP4</a> · <a href="remake.mp4">打开复刻 MP4</a></p>
-
-<section class="showcase-section" id="modes" aria-labelledby="mode-title">
-  <h2 id="mode-title">按项目阶段选制作模式</h2>
-  <div class="mode-grid">
-    <article class="mode"><div class="state">免 API Key · 可体验</div><h3>01 沙盒</h3><p>用内置的 15 镜样例演示剪辑、泰英字幕和六帧对比。实际生成合片，模拟审片打分和重试。</p></article>
-    <article class="mode"><div class="state">半自动 · 单镜实测</div><h3>02 手工 + Ego 浏览器</h3><p>在双语画布确定分镜与画面。由 Ego 浏览器辅助向 Google Flow 提交首尾帧和动作词，下载后进入本地成片加工。</p></article>
-    <article class="mode"><div class="state">路线可查看 · 待接入</div><h3>03 API 自动化</h3><p>计划串起生图、生视频与独立审片，按镜头安排有限重试。当前运行暂未开放，完整流程待验收。</p></article>
+<main class="shell">
+  <div class="hero">
+    <div>
+      <h1>广告复刻<br>与多语制作</h1>
+      <p>拆解获授权的参考短片，按镜头生成、审片和返工。用同一版剪辑交付不同市场的双语字幕，让批量广告制作的成本落到每一镜。</p>
+      <a class="action" href="#work">看原片与复刻 <span aria-hidden="true">↓</span></a><a href="#workflow">看质检流程</a>
+    </div>
+    <figure class="hero-cover"><img src="case-cover.jpg" width="540" height="960" alt="林间光线下的一串陶铃，取自《陶风与海风》成片"><figcaption>《陶风与海风》成片画面</figcaption></figure>
   </div>
-  <figure class="gallery-figure">
-    <a href="../assets/workbench-modes.png"><img class="gallery-image" src="../assets/workbench-modes.png" width="1023" height="492" loading="lazy" alt="工作台界面展示沙盒、本地成片加工、API 自动复刻三个入口"></a>
-    <figcaption>真实工作台的模式面板。手工 + Ego 产出的镜头可通过「本地成片加工」合片及上字幕，API 模式显示待接入。</figcaption>
-  </figure>
-</section>
-<section class="showcase-section" id="workbench" aria-labelledby="workbench-title">
-  <h2 id="workbench-title">把生产和验收落实到每个镜头</h2>
-  <p>Notion 管理参考链接、制作状态和质检结论。工作台按片型选择 Muse、Flow 连续长镜或商业精品轨，生成镜头卡，方便制作和审片对齐到同一镜。</p>
-  <div class="shots">
-    <figure class="gallery-figure">
-      <a href="../assets/workbench-canvas.png"><img class="gallery-image" src="../assets/workbench-canvas.png" width="1293" height="920" loading="lazy" alt="双语分镜画布，包含原片、参考图、分镜首尾帧、字幕及合片工作区"></a>
-      <figcaption>《山下有松》的制作画布。点击查看镜头卡、首尾帧和合片区原图。</figcaption>
-    </figure>
-    <figure class="gallery-figure sidebar-snapshot">
-      <a href="../assets/workbench-sidebar.png"><img class="gallery-image" src="../assets/workbench-sidebar.png" width="261" height="912" loading="lazy" alt="左侧工具栏的制作进度、字幕、API 和原片对比入口"></a>
-      <figcaption>从左侧查看镜头进度、加字幕和对比成片。</figcaption>
-    </figure>
-  </div>
-</section>
-<section class="showcase-section" id="workflow" aria-labelledby="workflow-title">
-  <h2 id="workflow-title">多轮质检如何支撑批量交付</h2>
-  <ol class="workflow">
-    <li><h3>提交前 · 守住生成规格</h3><p>逐镜核对人物、产品和机位。Ego 提交前回读真实首尾帧、时长、9:16 和 x1，尽早发现投喂错误。</p></li>
-    <li><h3>下载后 · 本地筛掉硬伤</h3><p>检查视频规格、黑帧、冻帧、异常硬切和削波，将问题定位到对应镜头。</p></li>
-    <li><h3>分镜审片 · 返工到具体镜号</h3><p>复核人物、产品、动作和衔接，明确要改什么、哪些区间可保留。沙盒可查看低分打回日志。</p></li>
-    <li><h3>合片后 · 复核并产出多语版本</h3><p>用六帧对比看构图与节奏。复用同一剪辑输出泰英、越英、印尼英或中英字幕，逐语言校对后交付。</p></li>
-  </ol>
-  <p>按镜返工可减少重复生成，复用画面可减少各语言版本的重复剪辑。实际每条成本可按生成费、人工审片、返工和交付数量核算。</p>
-  <figure class="gallery-figure">
-    <a href="../assets/subtitles_showcase.jpg"><img class="gallery-image" src="../assets/subtitles_showcase.jpg" loading="lazy" alt="左侧泰英、中间越英、右侧中英故事字幕画面"></a>
-    <figcaption>字幕排版样例，从左至右为泰英、越英和中英。</figcaption>
-  </figure>
-</section>
+  <section class="section" id="work" data-case>
+    <h2>陶风与海风</h2>
+    <p class="intro">对照两个完整 MP4，观察景别、动作节奏与字幕落版。复刻栏使用公开样例的 15 段素材裁切合成。</p>
+    <div class="metas"><span>15 镜</span><span>9:16 竖屏</span><span>24 帧/秒</span><span>泰英故事字幕</span></div>
+    <div class="screening">
+      <div class="comparison" aria-label="参考原片与复刻成片">
+        <figure><figcaption>参考原片</figcaption><video class="reference" src="reference.mp4" poster="reference.jpg" playsinline muted preload="metadata" aria-label="参考原片"></video></figure>
+        <figure><figcaption>复刻成片 · 泰英</figcaption><video class="remake" src="remake.mp4" poster="subtitle-cover.jpg" playsinline muted preload="metadata" aria-label="泰英复刻成片"></video></figure>
+      </div>
+      <div class="controls">
+        <button class="play" type="button">同步播放</button>
+        <input class="seek" aria-label="同步播放进度" type="range" min="0" max="100" value="0" step="0.1">
+        <output class="time">0:00</output>
+        <label for="audio">声音</label>
+        <select id="audio" class="audio"><option value="">静音</option><option value="reference">参考原片</option><option value="remake">复刻成片</option></select>
+      </div>
+      <p class="case-note status" role="status"></p>
+      <p class="case-note">按实际时间同步，较短的一侧到末尾后停留在最后一帧。<a href="reference.mp4">原片 MP4</a> · <a href="remake.mp4">复刻 MP4</a></p>
+    </div>
+  </section>
+  <section class="section" aria-labelledby="localize-title">
+    <div class="localize">
+      <div><h2 id="localize-title">一套画面，四种字幕</h2><p class="intro">四个版本使用同一段 11 秒剪辑。切换语言，直接看译文、断句和落版在运动画面里的效果。</p>
+        <label for="language">字幕版本</label>
+        <select id="language"><option value="th">泰英</option><option value="vi">越英</option><option value="id">印尼英</option><option value="zh">中英</option></select>
+      </div>
+      <video id="local-video" src="subtitle-th.mp4" poster="subtitle-cover.jpg" playsinline controls preload="metadata" aria-label="泰英字幕样片"></video>
+    </div>
+  </section>
+  <section class="section" id="workflow">
+    <h2>多 Agent 质检，返工到具体镜头</h2>
+    <p class="intro">用 Notion 收单并按片型选择制作路线。提交前查真实首尾帧与视频规格，下载后通过本地检测定位黑帧、冻帧、硬切与音频削波，再进入两轮分工审片。</p>
+    <div class="agents">
+      <article class="agent"><div class="state">首尾帧与跨镜连续性</div><h3>Keyframe Critic</h3><p>核对人物、产品、道具、手部和构图，检查本镜与上一镜尾帧能否顺畅接上。</p><small>返回分数、问题及英文返工提示。</small></article>
+      <article class="agent"><div class="state">动作与裁切</div><h3>Clip QC &amp; Cut Agent</h3><p>检查动作是否做完、有没有穿帮和首尾变形，再标出合片可用的起止区间。</p><small>返回分数、问题、英文返工提示和保留区间。</small></article>
+    </div>
+    <p class="note">审片调用使用各自的指令和输出结构。默认通过阈值为 8.5，编排设有尝试上限并保留记录。沙盒模拟打回和重试；Gemini 审片接口已实现，生成服务与自动重抽的完整串联待验收。生产中优先补问题镜，换字幕时复用已验收画面。</p>
+  </section>
+  <section class="section" id="modes">
+    <h2>按项目阶段选择制作模式</h2>
+    <div class="grid">
+      <article class="card"><div class="state">可体验</div><h3>沙盒</h3><p>免 API Key，用公开样例体验合片、字幕和多 Agent 审片重试的模拟流程。</p></article>
+      <article class="card"><div class="state">单镜实测</div><h3>手工 + Ego 浏览器</h3><p>在双语画布确认分镜，由 Ego 辅助将首尾帧和动作词提交到 Google Flow，核对时长、画幅与数量后逐镜下载。</p></article>
+      <article class="card"><div class="state">接口适配待完成</div><h3>API 自动化</h3><p>接入设计允许在本地选视频服务并配置凭据，由统一流程派发镜头、接收成片、审片和重试。</p></article>
+    </div>
+    <div class="provider-list" aria-label="计划适配的视频生成服务"><span>Veo · API 待接入</span><span>Kling 可灵 · API 待接入</span><span>Seedance · API 待接入</span></div>
+    <details class="gallery" id="workbench">
+      <summary>看实际工作台、模式面板和侧栏</summary>
+      <div class="photos">
+        <div>
+          <figure><a href="../assets/workbench-canvas.png"><img src="../assets/workbench-canvas.png" width="1293" height="920" loading="lazy" alt="包含镜头、首尾帧和提示词的分镜画布"></a><figcaption>双语分镜画布与合片区。</figcaption></figure>
+          <figure><a href="../assets/workbench-modes.png"><img src="../assets/workbench-modes.png" width="1023" height="492" loading="lazy" alt="沙盒、本地成片加工和 API 模式面板"></a><figcaption>三种模式的本地入口。</figcaption></figure>
+        </div>
+        <figure><a href="../assets/workbench-sidebar.png"><img src="../assets/workbench-sidebar.png" width="261" height="912" loading="lazy" alt="展示进度、字幕、API 和原片对比的工具栏"></a><figcaption>工作台侧栏。</figcaption></figure>
+      </div>
+    </details>
+  </section>
 </main>
+<footer class="shell"><a href="https://github.com/liuzihan314-wq/ai-commercial-video-replicator">项目仓库与本地体验</a> · <a href="https://mp.weixin.qq.com/s/zY85r5IQGzOl8k0kfnrOOA">参考文章 · 浏览器制作流程的实践</a></footer>
 <script>
-const reference = document.querySelector('#reference');
-const remake = document.querySelector('#remake');
-const videos = [reference, remake];
-const play = document.querySelector('#play');
-const seek = document.querySelector('#seek');
-const time = document.querySelector('#time');
-const status = document.querySelector('#status');
-let playing = false;
-const ready = () => videos.every(video => Number.isFinite(video.duration));
-const length = () => ready() ? Math.max(...videos.map(video => video.duration)) : 0;
-const position = () => Math.max(...videos.map(video => video.currentTime));
-function jump(seconds) {
-  for (const video of videos) video.currentTime = Math.min(seconds, video.duration);
-}
-function pause() {
-  playing = false;
-  for (const video of videos) video.pause();
-  play.textContent = '同步播放';
-}
-function refresh() {
-  if (!ready()) return;
-  const seconds = Math.floor(position());
-  seek.value = String(100 * position() / length());
-  time.value = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-}
-async function start() {
-  if (!ready()) return;
-  if (videos.every(video => video.ended)) jump(0);
-  try {
-    await Promise.all(videos.filter(video => !video.ended).map(video => video.play()));
-    playing = true;
-    play.textContent = '暂停';
-    status.textContent = '';
-  } catch {
-    pause();
-    status.textContent = '浏览器暂停了视频。可以重试或使用下方的 MP4 链接。';
+for (const sample of document.querySelectorAll('[data-case]')) {
+  const videos = [...sample.querySelectorAll('.comparison video')];
+  const play = sample.querySelector('.play');
+  const seek = sample.querySelector('.seek');
+  const time = sample.querySelector('.time');
+  const status = sample.querySelector('.status');
+  const ready = () => videos.every(video => Number.isFinite(video.duration));
+  const stopped = () => videos.every(video => video.paused || video.ended);
+  const length = () => Math.max(...videos.map(video => video.duration));
+  const position = () => Math.max(...videos.map(video => video.currentTime));
+  const jump = seconds => videos.forEach(video => { video.currentTime = Math.min(seconds, video.duration); });
+  function pause() {
+    videos.forEach(video => video.pause());
+    play.textContent = '同步播放';
+  }
+  async function start() {
+    if (!ready()) return;
+    if (videos.every(video => video.ended)) jump(0);
+    try {
+      await Promise.all(videos.filter(video => !video.ended).map(video => video.play()));
+      play.textContent = '暂停';
+      status.textContent = '';
+    } catch {
+      pause();
+      status.textContent = '无法同步播放，可以重试或打开单独的 MP4。';
+    }
+  }
+  play.addEventListener('click', () => stopped() ? start() : pause());
+  seek.addEventListener('input', () => {
+    if (ready()) jump(Number(seek.value) * length() / 100);
+  });
+  sample.querySelector('.audio').addEventListener('change', ({target}) => {
+    for (const video of videos) video.muted = !target.value || !video.classList.contains(target.value);
+  });
+  for (const video of videos) {
+    video.addEventListener('timeupdate', () => {
+      if (!ready()) return;
+      const seconds = Math.floor(position());
+      seek.value = String(100 * position() / length());
+      time.value = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    });
+    video.addEventListener('ended', () => { if (stopped()) pause(); });
+    video.addEventListener('error', () => {
+      pause();
+      status.textContent = '有视频加载失败，可以打开单独的 MP4。';
+    });
   }
 }
-play.addEventListener('click', () => playing ? pause() : start());
-seek.addEventListener('input', () => {
-  if (!ready()) return;
-  const wasPlaying = playing;
-  pause();
-  jump(Number(seek.value) * length() / 100);
-  if (wasPlaying) start();
+
+const localized = document.querySelector('#local-video');
+document.querySelector('#language').addEventListener('change', ({target}) => {
+  const seconds = localized.currentTime;
+  const playing = !localized.paused;
+  localized.src = 'subtitle-' + target.value + '.mp4';
+  localized.removeAttribute('poster');
+  localized.setAttribute('aria-label', target.selectedOptions[0].textContent + '字幕样片');
+  localized.addEventListener('loadedmetadata', () => {
+    localized.currentTime = Math.min(seconds, localized.duration);
+    if (playing) localized.play().catch(() => {});
+  }, {once:true});
 });
-document.querySelector('#audio').addEventListener('change', event => {
-  for (const video of videos) video.muted = video.id !== event.target.value;
-});
-for (const video of videos) {
-  video.addEventListener('timeupdate', refresh);
-  video.addEventListener('ended', () => {
-    if (videos.every(clip => clip.ended)) pause();
-  });
-  video.addEventListener('error', () => {
-    pause();
-    status.textContent = '有视频加载失败。可以使用下方的 MP4 链接。';
-  });
-}
 </script>
 </body>
 </html>
