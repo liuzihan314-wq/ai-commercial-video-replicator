@@ -14,7 +14,7 @@ a{color:inherit;text-underline-offset:.25em}button,select,input{font:inherit}a:f
 .hero p,.intro{max-width:58ch;color:var(--muted);margin:0 0 22px}.hero-cover{position:relative;margin:0}.hero-cover img{display:block;width:100%;height:clamp(250px,38vw,475px);object-fit:cover;object-position:center 48%;border-radius:2px}.hero-cover figcaption{position:absolute;bottom:0;left:0;padding:8px 13px;background:var(--green);color:var(--cream);font-size:13px}
 .action{display:inline-flex;align-items:center;gap:12px;background:var(--green);color:var(--cream);text-decoration:none;padding:10px 18px;border-radius:3px;font-weight:650}.action+ a{margin-left:15px;font-size:14px}
 section{scroll-margin-top:18px}.section{padding:55px 0;border-top:1px solid var(--line)}h2{font:600 clamp(27px,4.2vw,45px)/1.28 var(--serif);margin:0 0 12px}h3{font-size:18px;line-height:1.4;margin:0 0 8px}p{margin:0 0 10px}.metas{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 22px}.metas span{border:1px solid var(--line);border-radius:999px;padding:2px 11px;font-size:13px}
-.screening{background:var(--green);color:var(--cream);padding:clamp(12px,3vw,28px);border-radius:6px}.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,20px);max-width:710px;margin:auto}.comparison figure{margin:0}.comparison figcaption{font-weight:650;margin-bottom:8px;font-size:14px}.comparison video{display:block;width:100%;aspect-ratio:9/16;max-height:65vh;object-fit:contain;background:#0d130e;border-radius:4px}
+.screening{background:var(--green);color:var(--cream);padding:clamp(12px,3vw,28px);border-radius:6px}.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,20px);max-width:710px;margin:auto}.comparison figure{margin:0}.comparison figcaption{font-weight:650;margin-bottom:8px;font-size:14px}.comparison video{display:block;width:100%;aspect-ratio:9/16;max-height:68vh;object-fit:cover;background:#0d130e;border-radius:4px}
 .controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:710px;margin:17px auto 0}.controls input{flex:1;min-width:90px;accent-color:#d4bc80}.controls button,.controls select{padding:7px 10px;border-radius:4px;border:1px solid #b8baab;background:var(--cream);color:var(--ink);cursor:pointer}.controls output{font-variant-numeric:tabular-nums}.case-note{max-width:710px;margin:9px auto 0;font-size:13px;color:#e0e6d8}.case-note:empty{display:none}
 .localize{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.9fr);max-width:860px;gap:clamp(20px,8vw,100px);align-items:center}.localize video{width:min(100%,330px);aspect-ratio:9/16;display:block;margin:auto;border-radius:5px;background:#171c15}.localize select{padding:8px 13px;margin:5px 0 14px;border:1px solid var(--line);background:#fffdf7;color:var(--ink);border-radius:4px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card{border:1px solid var(--line);padding:20px;border-radius:5px;background:#fffdf6}.card p,.note,.agent p{color:var(--muted)}.state{font-size:13px;font-weight:650;color:#526742;margin-bottom:8px}
@@ -36,16 +36,16 @@ section{scroll-margin-top:18px}.section{padding:55px 0;border-top:1px solid var(
       <p>拆解获授权的参考短片，按镜头生成、审片和返工。用同一版剪辑交付不同市场的双语字幕，让批量广告制作的成本落到每一镜。</p>
       <a class="action" href="#work">看原片与复刻 <span aria-hidden="true">↓</span></a><a href="#workflow">看质检流程</a>
     </div>
-    <figure class="hero-cover"><img src="case-cover.jpg" width="540" height="960" alt="林间光线下的一串陶铃，取自《陶风与海风》成片"><figcaption>《陶风与海风》成片画面</figcaption></figure>
+    <figure class="hero-cover"><img src="case-cover.jpg" width="540" height="960" alt="林间光线下的一串陶铃，取自《山下有松复刻版》成片"><figcaption>《山下有松复刻版》成片画面</figcaption></figure>
   </div>
   <section class="section" id="work" data-case>
-    <h2>陶风与海风</h2>
-    <p class="intro">对照两个完整 MP4，观察景别、动作节奏与字幕落版。复刻栏使用公开样例的 15 段素材裁切合成。</p>
+    <h2>山下有松复刻版</h2>
+    <p class="intro">对照两个 9:16 竖屏完整 MP4，观察景别、动作节奏与字幕落版。复刻栏使用公开样例的 15 段素材裁切合成。</p>
     <div class="metas"><span>15 镜</span><span>9:16 竖屏</span><span>24 帧/秒</span><span>泰英故事字幕</span></div>
     <div class="screening">
       <div class="comparison" aria-label="参考原片与复刻成片">
         <figure><figcaption>参考原片</figcaption><video class="reference" src="reference.mp4" poster="reference.jpg" playsinline muted preload="metadata" aria-label="参考原片"></video></figure>
-        <figure><figcaption>复刻成片 · 泰英</figcaption><video class="remake" src="remake.mp4" poster="subtitle-cover.jpg" playsinline muted preload="metadata" aria-label="泰英复刻成片"></video></figure>
+        <figure><figcaption>复刻成片 · 泰英</figcaption><video class="remake" src="remake.mp4" poster="remake-poster.jpg" playsinline muted preload="metadata" aria-label="泰英复刻成片"></video></figure>
       </div>
       <div class="controls">
         <button class="play" type="button">同步播放</button>
